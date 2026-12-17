@@ -1,268 +1,361 @@
-###Hey baby 🍼 If you leak this file under your own name and claim the credit, I'll fuck you with salt. 🥱
-
-
+import os
 import time
-import json
-import base64
-
-import httpx
 from flask import Flask, request, jsonify
-from flask_cors import CORS
+import requests
 from Crypto.Cipher import AES
+from Crypto.Util.Padding import pad
+import urllib3
 
-from google.protobuf import json_format
-from google.protobuf import descriptor as _descriptor
-from google.protobuf import descriptor_pool as _descriptor_pool
-from google.protobuf import runtime_version as _runtime_version
-from google.protobuf import symbol_database as _symbol_database
-from google.protobuf.internal import builder as _builder
-from google.protobuf.message import Message
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+AES_KEY = b'4>!?DMF*4U+:T$.4'
+AES_IV = b'tru1*eN!tIC.b}j~'
+BOOTSTRAP_VERSION = "1.135.2"
+BOOTSTRAP_RELEASE = "OB56"
+FALLBACK_VERSION_CODE = "2019121503"
+PLATFORM_FIELD = 70
 
-# ============================================================
-#  PART 1 — FreeFire_pb2 (inlined)
-# ============================================================
-
-_runtime_version.ValidateProtobufRuntimeVersion(
-    _runtime_version.Domain.PUBLIC, 6, 30, 0, "", "FreeFire.proto",
-)
-
-_sym_db = _symbol_database.Default()
-
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(
-    b'\n\x0e\x46reeFire.proto"c\n\x08LoginReq\x12\x0f\n\x07open_id\x18\x16 \x01(\t'
-    b'\x12\x14\n\x0copen_id_type\x18\x17 \x01(\t\x12\x13\n\x0blogin_token\x18\x1d '
-    b'\x01(\t\x12\x1b\n\x13orign_platform_type\x18\x63 \x01(\t"]\n\x10\x42lacklist'
-    b'InfoRes\x12\x1e\n\nban_reason\x18\x01 \x01(\x0e\x32\n.BanReason\x12\x17\n'
-    b'\x0f\x65xpire_duration\x18\x02 \x01(\r\x12\x10\n\x08\x62\x61n_time\x18\x03 '
-    b'\x01(\r"f\n\x0eLoginQueueInfo\x12\r\n\x05\x61llow\x18\x01 \x01(\x08\x12'
-    b'\x16\n\x0equeue_position\x18\x02 \x01(\r\x12\x16\n\x0eneed_wait_secs\x18'
-    b'\x03 \x01(\r\x12\x15\n\rqueue_is_full\x18\x04 \x01(\x08"\xa0\x03\n\x08'
-    b'LoginRes\x12\x12\n\naccount_id\x18\x01 \x01(\x04\x12\x13\n\x0block_region'
-    b'\x18\x02 \x01(\t\x12\x13\n\x0bnoti_region\x18\x03 \x01(\t\x12\x11\n\tip_'
-    b'region\x18\x04 \x01(\t\x12\x19\n\x11\x61gora_environment\x18\x05 \x01(\t'
-    b'\x12\x19\n\x11new_active_region\x18\x06 \x01(\t\x12\x19\n\x11recommend_'
-    b'regions\x18\x07 \x03(\t\x12\r\n\x05token\x18\x08 \x01(\t\x12\x0b\n\x03ttl'
-    b'\x18\t \x01(\r\x12\x12\n\nserver_url\x18\n \x01(\t\x12\x16\n\x0e\x65mul'
-    b'ator_score\x18\x0b \x01(\r\x12$\n\tblacklist\x18\x0c \x01(\x0b\x32\x11.'
-    b'BlacklistInfoRes\x12#\n\nqueue_info\x18\r \x01(\x0b\x32\x0f.LoginQueue'
-    b'Info\x12\x0e\n\x06tp_url\x18\x0e \x01(\t\x12\x15\n\rapp_server_id\x18'
-    b'\x0f \x01(\r\x12\x0f\n\x07\x61no_url\x18\x10 \x01(\t\x12\x0f\n\x07ip_city'
-    b'\x18\x11 \x01(\t\x12\x16\n\x0eip_subdivision\x18\x12 \x01(\t*\xa8\x01\n'
-    b'\tBanReason\x12\x16\n\x12\x42\x41N_REASON_UNKNOWN\x10\x00\x12\x1b\n\x17'
-    b'\x42\x41N_REASON_IN_GAME_AUTO\x10\x01\x12\x15\n\x11\x42\x41N_REASON_'
-    b'REFUND\x10\x02\x12\x15\n\x11\x42\x41N_REASON_OTHERS\x10\x03\x12\x16\n'
-    b'\x12\x42\x41N_REASON_SKINMOD\x10\x04\x12 \n\x1b\x42\x41N_REASON_IN_GAME'
-    b'_AUTO_NEW\x10\xf6\x07\x62\x06proto3'
-)
-
-_globals = globals()
-_builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
-_builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, "FreeFire_pb2", _globals)
-if not _descriptor._USE_C_DESCRIPTORS:
-    DESCRIPTOR._loaded_options = None
-    _globals["_BANREASON"]._serialized_start = 738
-    _globals["_BANREASON"]._serialized_end = 906
-    _globals["_LOGINREQ"]._serialized_start = 18
-    _globals["_LOGINREQ"]._serialized_end = 117
-    _globals["_BLACKLISTINFORES"]._serialized_start = 119
-    _globals["_BLACKLISTINFORES"]._serialized_end = 212
-    _globals["_LOGINQUEUEINFO"]._serialized_start = 214
-    _globals["_LOGINQUEUEINFO"]._serialized_end = 316
-    _globals["_LOGINRES"]._serialized_start = 319
-    _globals["_LOGINRES"]._serialized_end = 735
-
-LoginReq = _globals["LoginReq"]
-LoginRes = _globals["LoginRes"]
+FIELD_94 = "KqsHTwiTohVhL9t8dpkxEb+jnDYS4XLx3F617IpTZGMdiHOry35g2vDq4qeKEYV2tvoXWzkaKK46MPd0Zxrs7OgDN9vPvi4c64TQffvaCBIFBMOH"
+FIELD_102 = bytes.fromhex("4001164e020d0b5364")
+FIELD_108 = bytes.fromhex("47475245010101006b020000966fe669f7b53b3a128690a879e4888138ef11480103b4902e4200ad68fba25ce117cc06f1715112325b0f0c53657c1ad2a7e37e35a95df28b709e091343dbb55e132ce3f387c2d9e5becfe6cbdfc8a4c30450fbca3b80c87b53e999dd3534be12ac811ee8c043a262f2c64c7a461cea083d9415d392eeeddeeeeac4735834db3459d2551f771d4752d8dc1b28cef9b9702b4191ec3619091dfb1b54ac47af3915d7afeaf9f45e33a878e846502f5aaefd2ba5faa44958df675130fa55902901f009cc4dc0fe067ddf88b71c5490ff5d0243c7ffdf3dd224f1902ca718bbd36d32c082e6127ebe9f054cad8a372fdc50d6dd464ba3e441f2628a3a7507428c2a32626699e1ba790958e0720ac708cc9e00b1c52ded33c87cf8909eec19a07c8623b826a575d5e19381f794d7a15c103ffc26be796eadf06734a9adb819a6d9204785fa4fd0dc71750a623e17adcf737aaff94f5622874c617520df8fde6ccc74403a5b75b492bbad087615a1e51ba34807227a74f39ebe6adf526d92dee15af15dc11953b6ee66ef8d37a9850a3e1dbdca9992ace8d7695af15c178702627436e25b9433dbee11d4cdd33e3edf54c41eca69a27164289238239797fc1434dc6f74ea31af405276b06027e3b5579208553881d7c24afc118ce32d487c9c7daf1a0b00088d96cffb558e6b6833e1f9c2045f036d99ca8343db484d00beb5bf0ad49f9a4943df914d56c55783455470a6d062c98ce8fe18104d2c93ac15d51a436102f3a08358bdcd9ec9efad6fd9ee894249d6645d920a33da8f601587c713b259e534ae9d58440a7db42ac0a45997dd81273a5559a4288aade781a4fca201d569603949b6c633e6ee6b09b0b3895ca76a705695f299e6a41757897c55cf4b5f84c3eed8a0d6dc3e9aea426ec1c75a5c7a916ab6")
 
 
-# ============================================================
-#  PART 2 — Settings
-# ============================================================
-
-MAIN_KEY = base64.b64decode("WWcmdGMlREV1aDYlWmNeOA==")
-MAIN_IV = base64.b64decode("Nm95WkRyMjJFM3ljaGpNJQ==")
-RELEASEVERSION = "OB55"
-USERAGENT = "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
-LOGIN_URL = "https://loginbp.ppmainecoonghj.com/"
-
-# Fast HTTP client (connection pooling + keep-alive)
-HTTP_LIMITS = httpx.Limits(max_keepalive_connections=20, max_connections=50)
-HTTP_TIMEOUT = httpx.Timeout(15.0, connect=5.0)
-_http_client = httpx.Client(limits=HTTP_LIMITS, timeout=HTTP_TIMEOUT)
+def _wv(v):
+    o = bytearray()
+    while v > 127:
+        o.append((v & 0x7F) | 0x80)
+        v >>= 7
+    o.append(v)
+    return bytes(o)
 
 
-# ============================================================
-#  PART 3 — Flask App
-# ============================================================
-
-app = Flask(__name__)
-CORS(app)
+def _fv(f, v):
+    return _wv((f << 3) | 0) + _wv(v)
 
 
-# ============================================================
-#  PART 4 — Helpers
-# ============================================================
-
-def pad(text: bytes) -> bytes:
-    padding_length = AES.block_size - (len(text) % AES.block_size)
-    return text + bytes([padding_length] * padding_length)
+def _fs(f, s):
+    b = s.encode("utf-8")
+    return _wv((f << 3) | 2) + _wv(len(b)) + b
 
 
-def aes_cbc_encrypt(key: bytes, iv: bytes, plaintext: bytes) -> bytes:
-    return AES.new(key, AES.MODE_CBC, iv).encrypt(pad(plaintext))
+def _fb(f, b):
+    return _wv((f << 3) | 2) + _wv(len(b)) + b
 
 
-def json_to_proto(json_data: str, proto_message: Message) -> bytes:
-    json_format.ParseDict(json.loads(json_data), proto_message)
-    return proto_message.SerializeToString()
+def _build(fields):
+    out = bytearray()
+    for fn, val in fields.items():
+        if isinstance(val, bool):
+            out += _fv(fn, 1 if val else 0)
+        elif isinstance(val, int):
+            out += _fv(fn, val)
+        elif isinstance(val, str):
+            out += _fs(fn, val)
+        elif isinstance(val, bytes):
+            out += _fb(fn, val)
+    return bytes(out)
 
 
-def try_parse_login_res(data: bytes):
-    try:
-        msg = LoginRes()
-        msg.ParseFromString(data)
-        if msg.account_id and msg.account_id > 0:
-            return json.loads(json_format.MessageToJson(msg))
-    except Exception:
-        pass
-    return None
-
-
-def extract_login_res(raw: bytes) -> dict:
-    # Attempt 1: from index 0
-    parsed = try_parse_login_res(raw)
-    if parsed:
-        return parsed
-
-    # Attempt 2: scan each \x08
-    idx = 0
+def _rv(data, off):
+    r, s = 0, 0
     while True:
-        idx = raw.find(b"\x08", idx)
-        if idx == -1:
+        b = data[off]
+        off += 1
+        r |= (b & 0x7F) << s
+        if not (b & 0x80):
             break
-        parsed = try_parse_login_res(raw[idx:])
-        if parsed:
-            return parsed
-        idx += 1
+        s += 7
+    return r, off
 
-    # Attempt 3: JWT marker prefix
-    jwt_marker = raw.find(b"eyJhbGciOiJIUzI1NiIs")
-    if jwt_marker != -1:
-        for i in range(jwt_marker - 1, max(jwt_marker - 300, -1), -1):
-            if raw[i] == 0x42:
-                parsed = try_parse_login_res(raw[i:])
-                if parsed:
-                    return parsed
+
+def _parse(data):
+    out, off = {}, 0
+    while off < len(data):
+        try:
+            t, off = _rv(data, off)
+        except Exception:
+            break
+        fn, wt = t >> 3, t & 7
+        try:
+            if wt == 0:
+                out[fn], off = _rv(data, off)
+            elif wt == 2:
+                ln, off = _rv(data, off)
+                raw = data[off:off + ln]
+                off += ln
+                try:
+                    out[fn] = raw.decode("utf-8")
+                except Exception:
+                    out[fn] = raw.hex()
+            else:
                 break
-
-    raise Exception(f"Could not parse LoginRes. Raw: {raw[:200]}")
-
-
-def get_access_token(account: str):
-    url = "https://ffmconnect.live.gop.garenanow.com/oauth/guest/token/grant"
-    payload = (
-        account
-        + "&response_type=token&client_type=2"
-        + "&client_secret=2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
-        + "&client_id=100067"
-    )
-    headers = {
-        "User-Agent": USERAGENT,
-        "Connection": "Keep-Alive",
-        "Accept-Encoding": "gzip",
-        "Content-Type": "application/x-www-form-urlencoded",
-    }
-    resp = _http_client.post(url, data=payload, headers=headers)
-    data = resp.json()
-    return data.get("access_token", "0"), data.get("open_id", "0")
+        except Exception:
+            break
+    return out
 
 
-def generate_jwt_token(uid: str, password: str):
-    start_time = time.time()
+def _enc(plain):
+    return AES.new(AES_KEY, AES.MODE_CBC, AES_IV).encrypt(pad(plain, AES.block_size))
 
-    token_val, open_id = get_access_token(f"uid={uid}&password={password}")
-    if token_val == "0" or open_id == "0":
-        raise Exception("Invalid UID or Password — access token not received")
 
-    body = json.dumps({
-        "open_id": open_id,
-        "open_id_type": "4",
-        "login_token": token_val,
-        "orign_platform_type": "4",
-    })
-    proto_bytes = json_to_proto(body, LoginReq())
-    payload = aes_cbc_encrypt(MAIN_KEY, MAIN_IV, proto_bytes)
-
-    headers = {
-        "User-Agent": USERAGENT,
+def _version_info():
+    url = ("https://version.ggwhitehawk.com/live/ver.php"
+           f"?version={BOOTSTRAP_VERSION}&lang=en&device=android&channel=3rd_party"
+           "&appstore=thirdparty&region=DEFAULT"
+           f"&release_version={BOOTSTRAP_RELEASE}"
+           "&whitelist_version=1.8.1&whitelist_sp_version=1.0.0"
+           "&device_name=vivo%20V2238"
+           "&device_CPU=ARM64%20FP%20ASIMD%20AES"
+           "&device_GPU=Mali-G610"
+           "&device_mem=5460")
+    h = {
+        "Host": "version.ggwhitehawk.com",
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
         "Accept": "*/*",
         "Accept-Encoding": "deflate, gzip",
-        "X-Ga-Sv": "1789534056",
-        "Authorization": "Bearer",
-        "X-Ga": "v1 1",
-        "Releaseversion": RELEASEVERSION,
+        "X-GA-SV": str(int(time.time())),
         "Content-Type": "application/x-www-form-urlencoded",
         "X-Unity-Version": "2018.4.12f1",
-        "PlAy_VeR": "1.132.1",
-        "Ob_VeR": RELEASEVERSION,
     }
+    r = requests.get(url, headers=h, timeout=30, verify=False)
+    r.raise_for_status()
+    return r.json()
 
-    resp = _http_client.post(f"{LOGIN_URL}MajorLogin", data=payload, headers=headers)
-    msg = extract_login_res(resp.content)
 
-    elapsed = time.time() - start_time
+def _build_payload(access_token, open_id, cv, rv, cvc, platform):
+    return _build({
+        3: time.strftime("%Y-%m-%d %H:%M:%S"),
+        4: "free fire",
+        5: 1,
+        7: cv,
+        8: "Android OS 13 / API-33 (TP1A.220624.014_MOD1/eng.compil.20241021.172233)",
+        9: "Handheld",
+        10: "45412",
+        11: "WIFI",
+        12: 1280,
+        13: 720,
+        14: "360",
+        15: "ARM64 FP ASIMD AES | 2256 | 8",
+        16: 5459,
+        17: "Mali-G610",
+        18: "OpenGL ES 3.2 v1.g18p0-01eac0.cd571ae59e7ea544df5464df2f921592",
+        19: "Google|dcb19845-ccc2-461c-b25d-3649968b6e56",
+        20: "162.128.225.202",
+        21: "en",
+        22: open_id,
+        23: "4",
+        24: "Handheld",
+        25: "vivo V2238",
+        26: "SG",
+        29: access_token,
+        30: 1,
+        41: "45412",
+        42: "WIFI",
+        57: "1ac4b80ecf0478a44203bf8fac6120f5",
+        60: 28294,
+        61: 23330,
+        62: 2268,
+        64: 23458,
+        65: 28294,
+        66: 23458,
+        67: 28294,
+        PLATFORM_FIELD: platform,
+        73: 1,
+        74: "/data/app/~~WdrRGrSpLpM8bAOBWGlNbA==/com.dts.freefireth-6xEWJNa-_NAixi-6sdVZ4Q==/lib/arm64",
+        76: 1,
+        77: "5c88d87289ac28a96ef28de08b51e00c|/data/app/~~WdrRGrSpLpM8bAOBWGlNbA==/com.dts.freefireth-6xEWJNa-_NAixi-6sdVZ4Q==/base.apk",
+        78: 6,
+        79: 2,
+        81: "64",
+        83: cvc,
+        85: 3,
+        86: "OpenGLES2",
+        87: 8191,
+        88: 4,
+        92: 10247,
+        93: "3rd_party",
+        94: FIELD_94,
+        95: 2000000,
+        96: '{"cur_rate":[30,45,60],"support_etc2":false}',
+        97: 1,
+        98: 1,
+        99: "4",
+        100: "4",
+        102: FIELD_102,
+        104: 54817,
+        105: 1,
+        106: "https://dl.cdn.freefiremobile.com/live/ABHotUpdates/|https://dl-core.cdn.freefiremobile.com/live/ABHotUpdates/|6a424c8e961f5b2ca2bb70259b5a2685",
+        107: "1.4ef81b4991eb0446",
+        108: FIELD_108,
+    })
 
-    return {
-        "access_token": token_val,
-        "open_id": open_id,
-        "real_uid": str(msg.get("accountId", "")),
-        "status": "success",
-        "time": f"{elapsed:.2f}s",
-        "token": f"{msg.get('token', '')}",
+
+def _post_major(url, access_token, open_id, cv, rv, cvc, platform):
+    plain = _build_payload(access_token, open_id, cv, rv, cvc, platform)
+    enc = _enc(plain)
+    host = url.split("://", 1)[1].split("/", 1)[0]
+    h = {
+        "Host": host,
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "Accept": "*/*",
+        "Accept-Encoding": "deflate, gzip",
+        "X-GA-SV": str(int(time.time())),
+        "Authorization": "Bearer",
+        "X-GA": "v1 1",
+        "ReleaseVersion": rv,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Unity-Version": "2018.4.12f1",
+        "Content-Length": str(len(enc)),
     }
+    return requests.post(url, data=enc, headers=h, timeout=30, verify=False)
 
 
-# ============================================================
-#  PART 5 — Routes
-# ============================================================
+def _parse_resp(content):
+    for off in (64, 0, 8, 16, 32, 48, 56, 72, 80, 96, 112, 128):
+        if off >= len(content):
+            continue
+        try:
+            p = _parse(content[off:])
+        except Exception:
+            continue
+        v = p.get(8)
+        if isinstance(v, str) and v.startswith("eyJ"):
+            return p
+    return _parse(content[64:] if len(content) > 64 else content)
 
-@app.route("/", methods=["GET"])
-def index():
-    return jsonify({
-        "status": "ok",
-        "endpoint": "/token?uid=UID&password=PASS",
-        "example": "/token?uid=18097039025&password=yourpass",
-    }), 200
+
+def _grant(uid, password):
+    return requests.post(
+        "https://100067.connect.garena.com/api/v2/oauth/guest/token:grant",
+        headers={"Content-Type": "application/json", "User-Agent": "GarenaMSDK/4.0.19"},
+        json={
+            "client_id": 100067,
+            "client_secret": "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3",
+            "client_type": 2,
+            "password": password,
+            "response_type": "token",
+            "uid": int(uid),
+        },
+        timeout=20,
+    )
 
 
-@app.route("/token", methods=["GET"])
-def get_jwt_token():
+def _inspect(token):
+    return requests.get(
+        "https://100067.connect.garena.com/oauth/token/inspect",
+        params={"token": token},
+        timeout=20,
+    )
+
+
+app = Flask(__name__)
+
+
+@app.route("/jwt", methods=["GET"])
+def login():
     uid = request.args.get("uid")
     password = request.args.get("password")
+    access_token = request.args.get("access_token")
 
-    if not uid or not password:
-        return jsonify({
-            "status": "error",
-            "error": "Both uid and password parameters are required"
-        }), 400
+    preferred_platform = 4
+    source = None
+
+    if access_token:
+        source = "inspect"
+        try:
+            r = _inspect(access_token)
+        except Exception as e:
+            return jsonify({"success": False, "error": "inspect exception", "detail": str(e)}), 502
+        if r.status_code != 200:
+            return jsonify({"success": False, "error": "inspect failed", "status": r.status_code, "detail": r.text}), 400
+        try:
+            j = r.json()
+        except Exception:
+            return jsonify({"success": False, "error": "inspect non-json", "raw": r.text}), 500
+        d = j.get("data", j)
+        open_id = d.get("open_id")
+        uid = d.get("uid", uid)
+        preferred_platform = d.get("main_active_platform") or d.get("platform") or 4
+        if not open_id:
+            return jsonify({"success": False, "error": "no open_id in inspect", "detail": j}), 400
+    elif uid and password:
+        source = "grant"
+        try:
+            r = _grant(uid, password)
+        except Exception as e:
+            return jsonify({"success": False, "error": "grant exception", "detail": str(e)}), 502
+        if r.status_code != 200:
+            return jsonify({"success": False, "error": "grant failed", "status": r.status_code, "detail": r.text}), 400
+        try:
+            j = r.json()
+        except Exception:
+            return jsonify({"success": False, "error": "grant non-json", "raw": r.text}), 500
+        if j.get("code") != 0:
+            return jsonify({"success": False, "error": "grant error", "detail": j}), 400
+        d = j.get("data", {})
+        access_token = d.get("access_token")
+        open_id = d.get("open_id")
+        uid = d.get("uid", uid)
+        preferred_platform = d.get("main_active_platform") or d.get("platform") or 4
+        if not access_token or not open_id:
+            return jsonify({"success": False, "error": "missing token/open_id", "detail": j}), 400
+    else:
+        return jsonify({"success": False, "error": "provide access_token or uid+password"}), 400
 
     try:
-        token_data = generate_jwt_token(uid, password)
-        return jsonify(token_data), 200
+        info = _version_info()
     except Exception as e:
-        return jsonify({
-            "status": "error",
-            "error": f"Failed to generate token: {str(e)}"
-        }), 500
+        return jsonify({"success": False, "error": "version fetch failed", "detail": str(e)}), 500
 
+    cv = str(info.get("remote_version") or BOOTSTRAP_VERSION)
+    rv = str(info.get("latest_release_version") or BOOTSTRAP_RELEASE)
+    cvc = str(info.get("client_version_code") or info.get("version_code") or FALLBACK_VERSION_CODE)
+    server_url = (info.get("server_url") or "").rstrip("/")
+    if not server_url:
+        return jsonify({"success": False, "error": "no server_url", "detail": info}), 500
+    major_url = server_url + "/MajorLogin"
 
-# ============================================================
-#  ENTRY POINT
-# ============================================================
+    try:
+        preferred_platform = int(preferred_platform)
+    except Exception:
+        preferred_platform = 4
+    if preferred_platform < 1 or preferred_platform > 9:
+        preferred_platform = 4
+
+    order = [preferred_platform] + [p for p in range(1, 10) if p != preferred_platform]
+
+    tried = []
+    for platform in order:
+        try:
+            r = _post_major(major_url, access_token, open_id, cv, rv, cvc, platform)
+        except Exception as e:
+            tried.append({"platform": platform, "status": 0, "error": str(e)})
+            continue
+        tried.append({"platform": platform, "status": r.status_code, "bytes": len(r.content)})
+        if r.status_code != 200:
+            continue
+        try:
+            parsed = _parse_resp(r.content)
+        except Exception:
+            continue
+        jwt_val = parsed.get(8)
+        if isinstance(jwt_val, str) and jwt_val.startswith("eyJ"):
+            return jsonify({
+                "success": True,
+                "access_token": access_token,
+                "Open_ID": open_id,
+                "Platform_ID": platform,
+                "token": jwt_val,
+            }), 200
+
+    return jsonify({
+        "success": False,
+        "error": "no platform returned 200 with valid JWT",
+        "source": source,
+        "preferred_platform": preferred_platform,
+        "tried": tried,
+    }), 502
+
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002, debug=False)
-    
-    
-##MAKE BY AGS COMMUNITY OB55 OWN JWT API MAKEING
+    app.run(host="0.0.0.0", port=5000, debug=False)
