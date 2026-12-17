@@ -251,7 +251,7 @@ def _inspect(token):
 app = Flask(__name__)
 
 
-@app.route("/jwt", methods=["GET"])
+@app.route("/token", methods=["GET"])
 def login():
     uid = request.args.get("uid")
     password = request.args.get("password")
