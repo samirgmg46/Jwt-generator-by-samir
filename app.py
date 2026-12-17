@@ -343,8 +343,8 @@ def login():
             return jsonify({
                 "success": True,
                 "access_token": access_token,
-                "Open_ID": open_id,
-                "Platform_ID": platform,
+                "open_id": open_id,
+                "platform_id": platform,
                 "token": jwt_val,
             }), 200
 
